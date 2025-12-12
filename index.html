@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Mobile Store</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Font and Festive Deep Green Background (Kept as requested) */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d3d29; /* Deep Forest Green (Kept) */
+            color: #ffffff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Festive Colors - Using strong Tailwind classes for professionalism */
+        :root {
+            --color-primary: #dc2626; /* Stronger Tailwind Red 600 */
+            --color-accent: #facc15; /* Tailwind Yellow 400 for Gold */
+        }
+
+        /* CSS for simple circular snowflakes */
+        .snowflake {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #e0f2fe; /* Light Blue/White */
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.8;
+            z-index: 60; /* Higher Z-index so snow falls over the modal background */
+            animation: fall linear infinite;
+        }
+
+        /* CSS for falling Christmas elements (trees, gifts, stars) */
+        .christmas-fall {
+            position: absolute;
+            font-size: 28px; /* Slightly larger for impact */
+            pointer-events: none;
+            z-index: 60; /* Higher Z-index so elements fall over the modal background */
+            opacity: 0.9;
+            animation: fall-xmas linear infinite;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.4); /* Cleaner glow */
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) translateX(0); opacity: 0.8; }
+            100% { transform: translateY(100vh) translateX(5vw); opacity: 0.2; }
+        }
+        
+        @keyframes fall-xmas {
+            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) translateX(-5vw) rotate(360deg); opacity: 0.8; }
+        }
+
+        /* Different speeds and sizes for depth effect for circular snowflakes */
+        .snowflake:nth-child(even) { animation-duration: 15s; animation-delay: -5s; opacity: 0.6; }
+        .snowflake:nth-child(3n) { width: 6px; height: 6px; animation-duration: 25s; animation-delay: -10s; opacity: 0.4; }
+        .snowflake:nth-child(5n) { width: 12px; height: 12px; animation-duration: 10s; animation-delay: -2s; opacity: 0.9; }
+
+        /* Flying element: Santa in Sleigh with Gifts (Kept for festive animation) */
+        .flying-sleigh {
+            position: absolute;
+            font-size: 30px; /* Large emoji size */
+            white-space: nowrap; /* Keep emojis together */
+            pointer-events: none;
+            z-index: 100;
+            /* Slower flight: 1.5s, adjusted cubic-bezier for a nice arc effect */
+            transition: all 1.5s cubic-bezier(0.4, -0.4, 0.6, 1.4); 
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+        }
+        .flying-sleigh.flying {
+            opacity: 0;
+            transform: scale(0.1) rotate(90deg); /* Shrink and rotate on arrival */
+        }
+
+        /* Product image sizing */
+        .product-image {
+            object-fit: contain;
+            height: 200px;
+            width: 100%;
+        }
+        /* Style for the Select element */
+        .memory-select {
+            color: #1b5e20; /* Dark text on light background */
+            background-color: #ffffff;
+            border: 1px solid var(--color-accent);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Container for background falling elements (snowflakes, gifts, trees) -->
+    <!-- Z-index 60 allows snow to fall over modal background but behind modal content -->
+    <div id="snow-container" class="fixed inset-0 overflow-hidden pointer-events-none"></div>
+
+    <!-- Header and Christmas Cart -->
+    <header class="py-5 px-6 bg-red-800 shadow-2xl sticky top-0 z-40 border-b-4 border-yellow-500">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-3xl lg:text-4xl font-extrabold text-white tracking-wider">
+                <span class="text-yellow-400 drop-shadow-lg">🎁</span> Holiday Gadgets
+            </h1>
+            
+            <!-- Simple Red Cart Icon (Top Right) -->
+            <div id="cart-icon-container" 
+                 class="fixed top-8 right-8 z-50 p-3 rounded-full bg-red-700 hover:bg-red-600 transform hover:scale-105 transition duration-300 cursor-pointer 
+                        ring-4 ring-red-500 shadow-2xl shadow-red-900/50">
+                <!-- Cart Icon (Standard Shopping Basket - Red with White stroke for contrast) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1" fill="#facc15"/>
+                    <circle cx="19" cy="21" r="1" fill="#facc15"/>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                <span id="cart-count" class="absolute -top-1 -right-1 bg-yellow-400 text-red-700 rounded-full h-6 w-6 flex items-center justify-center text-xs font-bold ring-2 ring-red-700">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: Product Catalog -->
+    <main class="max-w-7xl mx-auto p-8">
+        <h2 class="text-4xl md:text-5xl font-extrabold mb-12 text-center text-yellow-400 drop-shadow-xl tracking-wide">
+            Exclusive Holiday Deals
+        </h2>
+        
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <!-- Products will be injected here by JS -->
+        </div>
+    </main>
+
+    <!-- Cart Modal (Корзина) -->
+    <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md transform transition-all duration-300 scale-100 text-gray-800 border-4 border-red-500">
+            <h3 class="text-2xl font-bold mb-4 text-red-700">Your Holiday Cart</h3>
+            <ul id="cart-items" class="space-y-2 max-h-60 overflow-y-auto">
+                <li class="text-gray-500">Your cart is empty.</li>
+            </ul>
+            <div id="cart-total" class="mt-4 pt-4 border-t border-gray-300 font-bold text-lg text-red-700">
+                Total Items: 0
+            </div>
+            
+            <button onclick="handleCheckout()" id="checkout-btn" class="mt-6 w-full py-3 bg-green-700 text-yellow-300 font-bold rounded-lg shadow-lg hover:bg-green-600 transition duration-300 disabled:opacity-50" disabled>
+                Checkout!
+            </button>
+            <button onclick="closeModal()" class="mt-3 w-full py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition duration-300">Continue Shopping</button>
+        </div>
+    </div>
+
+    <!-- Checkout Success Modal (Новогодний кадр) -->
+    <div id="checkout-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center z-50">
+        <!-- Content Card: Added relative z-50 to ensure it is above the falling snow (z-60) -->
+        <div class="bg-[#1b5e20] p-10 rounded-2xl shadow-3xl w-full max-w-lg transform scale-100 text-white border-4 border-yellow-400 animate-pulse-once relative z-[70]">
+            <h3 class="text-3xl font-extrabold text-center mb-6 text-yellow-400">
+                <span class="text-red-400">🎄</span> Merry Christmas! <span class="text-red-400">🎁</span>
+            </h3>
+            <p class="text-xl text-center mb-8 font-semibold">
+                Your order has been successfully placed! Santa is on his way!
+            </p>
+            
+            <!-- Festive Gift Box Image -->
+            <div class="flex justify-center mb-8">
+                <img 
+                    src="https://i.ibb.co/G445570D/christmas-composition-with-gift-boxes-christmas-decorations-close-up-side-view-166116-4103.avif" 
+                    alt="[Изображение рождественской композиции с подарочными коробками]" 
+                    class="rounded-full ring-8 ring-white/30 w-36 h-36 object-cover"
+                >
+            </div>
+
+            <!-- Fake Order Details -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-red-300 font-medium mb-1">Recipient Name:</label>
+                    <input type="text" value="Claus S." disabled class="w-full p-3 rounded-lg bg-[#0d3d29] border border-yellow-400 text-white font-mono opacity-80" />
+                </div>
+                <div>
+                    <label class="block text-red-300 font-medium mb-1">Shipping Address:</label>
+                    <input type="text" value="North Pole, Holiday Street, 25" disabled class="w-full p-3 rounded-lg bg-[#0d3d29] border border-yellow-400 text-white font-mono opacity-80" />
+                </div>
+                <!-- Removed: Estimated delivery on December 25th! -->
+            </div>
+
+            <button onclick="closeCheckoutModal()" class="mt-8 w-full py-3 bg-red-700 text-white font-bold text-xl rounded-lg shadow-xl hover:bg-red-600 transition duration-300">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Product Data Initialization
+        const products = [
+            { id: 1, name: "Apple iPhone Air Space", img: "https://i.ibb.co/MxbzwH1P/Screenshot-20251211-211843.png", memory: ["256GB", "512GB", "1TB"], alt: "iPhone Air Space" },
+            { id: 2, name: "Apple iPhone 17 Pro Max Cosmic Orange", img: "https://i.ibb.co/d4269cCJ/Screenshot-20251211-212016.png", memory: ["256GB", "512GB", "1TB"], alt: "iPhone 17 Pro Max" },
+            { id: 3, name: "Asus ROG Phone 9 Pro", img: "https://i.ibb.co/gZ50psC2/Screenshot-20251211-212111.png", memory: ["256GB", "512GB", "1TB"], alt: "Asus ROG Phone 9 Pro" },
+            { id: 4, name: "Realme 15 Pro 5G Dragonfire Black", img: "https://i.ibb.co/j9wyjG6H/Screenshot-20251211-212231.png", memory: ["256GB", "512GB", "1TB"], alt: "Realme 15 Pro 5G" },
+            { id: 5, name: "Doogee S200 Ultra Dazzling Yellow", img: "https://i.ibb.co/RTbpRt8p/Screenshot-20251211-212438.png", memory: ["256GB", "512GB", "1TB"], alt: "Doogee S200 Ultra" },
+            { id: 6, name: "Redmagic 10S Pro Moonlight", img: "https://i.ibb.co/3mt0Dk9Z/Screenshot-20251211-212637.png", memory: ["256GB", "512GB", "1TB"], alt: "Redmagic 10S Pro" },
+            { id: 7, name: "Xiaomi Redmi K70 Pro 5G", img: "https://i.ibb.co/PvY3pBRj/Screenshot-20251211-212827.png", memory: ["256GB", "512GB", "1TB"], alt: "Xiaomi Redmi K70 Pro 5G" }
+        ];
+
+        let cart = []; // Array to store cart items
+
+        // DOM elements
+        const productGrid = document.getElementById('product-grid');
+        const cartCount = document.getElementById('cart-count');
+        const cartIconContainer = document.getElementById('cart-icon-container');
+        const cartModal = document.getElementById('cart-modal');
+        const checkoutModal = document.getElementById('checkout-modal'); 
+        const cartItemsList = document.getElementById('cart-items');
+        const cartTotalDisplay = document.getElementById('cart-total');
+        const checkoutButton = document.getElementById('checkout-btn');
+        
+        // --- 1. Product Rendering ---
+        function renderProducts() {
+            productGrid.innerHTML = products.map(product => {
+                const memoryOptions = product.memory.map((mem, index) => `
+                    <option value="${mem}" ${index === 0 ? 'selected' : ''}>${mem}</option>
+                `).join('');
+
+                return `
+                    <!-- Product Card: Modernized style. Added overflow-hidden and scale effect. -->
+                    <div id="product-${product.id}" class="product-card bg-black/20 p-6 rounded-2xl shadow-xl backdrop-blur-sm border border-white/20 transition duration-300 transform cursor-pointer overflow-hidden hover:scale-[1.05] hover:shadow-[0_0_40px_rgba(255,255,255,0.15)]">
+                        <img 
+                            src="${product.img}" 
+                            alt="" 
+                            class="product-image mx-auto mb-4"
+                            onerror="this.onerror=null; this.src='https://placehold.co/400x200/5e0000/ffffff?text=${encodeURIComponent(product.alt.replace(/ /g, '+'))}';"
+                        >
+                        <h3 class="text-xl font-bold mb-3 text-yellow-400">${product.name}</h3>
+                        
+                        <div class="mb-5">
+                            <label for="memory-${product.id}" class="block text-sm font-medium text-gray-200 mb-2">Storage:</label>
+                            <select id="memory-${product.id}" class="w-full p-3 rounded-xl focus:ring-red-600 focus:border-red-600 memory-select text-base">
+                                ${memoryOptions}
+                            </select>
+                        </div>
+                        
+                        <button 
+                            data-product-id="${product.id}"
+                            class="add-to-cart-btn w-full py-3 bg-red-700 text-yellow-300 font-bold text-lg rounded-xl shadow-lg hover:bg-red-600 transition duration-300 transform hover:scale-[1.01] flex items-center justify-center tracking-wide"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M3 1a1 1 0 000 2h1.22l.305 1.258A4 4 0 007 9h10a1 1 0 00.815-1.555L17.5 7h-12V6h10.584l.261-.522a1 1 0 00-.091-.861L14.735 4H5.66l-.21-.843A1 1 0 004 2H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
+                            </svg>
+                            Add to Cart
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            
+            // Add listeners after rendering
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', handleAddToCart);
+            });
+        }
+
+        // --- 2. Cart Logic and Flying Sleigh Animation ---
+
+        function updateCartUI() {
+            cartCount.textContent = cart.length;
+            
+            if (cart.length > 0) {
+                checkoutButton.disabled = false;
+                checkoutButton.classList.remove('opacity-50');
+            } else {
+                checkoutButton.disabled = true;
+                checkoutButton.classList.add('opacity-50');
+            }
+            
+            // Update modal
+            if (cart.length === 0) {
+                cartItemsList.innerHTML = '<li class="text-gray-500">Your cart is empty.</li>';
+            } else {
+                // Group items for a cleaner list
+                const itemCounts = cart.reduce((acc, item) => {
+                    const key = `${item.name}|${item.memory}`;
+                    if (!acc[key]) {
+                        acc[key] = { ...item, count: 0, id: item.id };
+                    }
+                    acc[key].count++;
+                    return acc;
+                }, {});
+
+                cartItemsList.innerHTML = Object.values(itemCounts).map(item => `
+                    <li class="flex justify-between items-center p-3 bg-red-50 rounded-lg shadow-md border-l-4 border-yellow-500">
+                        <span class="truncate">
+                            <span class="font-bold text-red-700">${item.count}x</span> ${item.name} 
+                            <span class="font-medium text-gray-600">(${item.memory})</span>
+                        </span>
+                        <!-- Use the first item's ID for removal -->
+                        <button onclick="removeItem(${item.id})" class="text-red-500 hover:text-red-700 ml-4 font-bold transition duration-150">Remove</button>
+                    </li>
+                `).join('');
+            }
+            cartTotalDisplay.textContent = `Total Items: ${cart.length}`;
+        }
+
+        function handleAddToCart(event) {
+            const button = event.currentTarget;
+            const productId = parseInt(button.dataset.productId);
+            const productElement = document.getElementById(`product-${productId}`);
+            const selectedMemory = productElement.querySelector(`#memory-${productId}`).value;
+            const product = products.find(p => p.id === productId);
+
+            if (product) {
+                const newItem = {
+                    id: Date.now(), // Unique ID for cart item
+                    name: product.name,
+                    memory: selectedMemory
+                };
+                cart.push(newItem);
+                updateCartUI();
+                
+                // Start the "flying sleigh" animation
+                flySleighToCart(button);
+            }
+        }
+        
+        function flySleighToCart(originElement) {
+            const cartRect = cartIconContainer.getBoundingClientRect();
+            const originRect = originElement.getBoundingClientRect();
+            
+            // Calculate start and target coordinates
+            const startX = originRect.left + originRect.width / 2;
+            const startY = originRect.top + originRect.height / 2;
+            
+            const targetX = cartRect.left + cartRect.width / 2;
+            const targetY = cartRect.top + cartRect.height / 2;
+
+            // Create the flying element: Santa, Reindeer, Gifts emoji (Kept from previous request)
+            const sleighContent = '🎅🦌🎁'; 
+            const sleigh = document.createElement('div');
+            sleigh.classList.add('flying-sleigh');
+            sleigh.textContent = sleighContent;
+            
+            // Initial position relative to body
+            sleigh.style.left = `${startX + Math.random() * 20 - 10}px`; 
+            sleigh.style.top = `${startY + Math.random() * 20 - 10}px`;
+            
+            document.body.appendChild(sleigh);
+            
+            // Start the flight transition
+            setTimeout(() => {
+                sleigh.classList.add('flying');
+                // Use translate to move from product button to cart icon
+                sleigh.style.transform = `translate(${targetX - startX}px, ${targetY - startY}px) scale(0.1) rotate(90deg)`;
+            }, 10);
+            
+            // Remove the element after the animation duration (1.5s in CSS)
+            setTimeout(() => {
+                sleigh.remove();
+            }, 1500); 
+        }
+
+        function removeItem(itemId) {
+            // Find the index of the first item with the given ID (we only remove one instance)
+            const index = cart.findIndex(item => item.id === itemId);
+            if (index > -1) {
+                cart.splice(index, 1);
+            }
+            updateCartUI();
+        }
+
+        // --- 3. Modal Logic ---
+        function openModal() {
+            cartModal.classList.remove('hidden');
+            cartModal.classList.add('flex');
+            updateCartUI();
+        }
+
+        function closeModal() {
+            cartModal.classList.add('hidden');
+            cartModal.classList.remove('flex');
+        }
+        
+        // New: Handle Checkout
+        function handleCheckout() {
+            if (cart.length === 0) return;
+            
+            // 1. Close Cart Modal
+            closeModal();
+            
+            // 2. Open Checkout Modal (The Festive Frame)
+            checkoutModal.classList.remove('hidden');
+            checkoutModal.classList.add('flex');
+            
+            // 3. Clear the Cart and update UI
+            cart = [];
+            updateCartUI();
+        }
+
+        // New: Close Checkout Modal
+        function closeCheckoutModal() {
+            checkoutModal.classList.add('hidden');
+            checkoutModal.classList.remove('flex');
+        }
+
+
+        cartIconContainer.addEventListener('click', openModal);
+        
+        // Close modal on outside click
+        cartModal.addEventListener('click', (e) => {
+            if (e.target === cartModal) {
+                closeModal();
+            }
+        });
+        
+        // Close checkout modal on outside click
+        checkoutModal.addEventListener('click', (e) => {
+            if (e.target === checkoutModal) {
+                closeCheckoutModal();
+            }
+        });
+        
+        // --- 4. Background Elements Generation (Snow, Gifts, Trees) ---
+        function createBackgroundElements() {
+            const snowContainer = document.getElementById('snow-container');
+            const itemContents = ['🎄', '🎁', '✨', '⭐', '🦌', '🔔']; 
+            const numberOfElements = 100; 
+
+            for (let i = 0; i < numberOfElements; i++) {
+                const element = document.createElement('div');
+                
+                // Use emoji less frequently than simple snow for cleaner look
+                if (i % 5 === 0) {
+                    element.classList.add('christmas-fall');
+                    element.textContent = itemContents[Math.floor(Math.random() * itemContents.length)];
+                    element.style.animationDuration = `${15 + Math.random() * 15}s`; 
+                } else {
+                    element.classList.add('snowflake');
+                    element.style.animationDuration = `${10 + Math.random() * 20}s`; 
+                }
+
+                // Common positioning and delay
+                element.style.left = `${Math.random() * 100}vw`;
+                element.style.animationDelay = `-${Math.random() * 25}s`;
+                
+                snowContainer.appendChild(element);
+            }
+        }
+        
+        // Initialization on page load
+        window.onload = function() {
+            renderProducts();
+            createBackgroundElements();
+            updateCartUI();
+        };
+
+    </script>
+</body>
+</html>
